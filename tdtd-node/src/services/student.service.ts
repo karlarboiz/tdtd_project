@@ -8,6 +8,7 @@ import type {
 import { HttpError } from '../errors/http-error.js'
 import * as studentDao from '../dao/student.dao.js'
 import * as classDao from '../dao/class.dao.js'
+import { assertClassOwned, assertStudentOwned } from '../lib/ownership.js'
 import {
   ACTIVITY_ACTION,
   formatStudentDisplayName,
@@ -22,6 +23,24 @@ export type StudentPayloadInput = {
   lastName: string
   birthDate: string
   gender: string
+  lrn?: string
+  learnerStatus?: string
+  houseNo?: string
+  street?: string
+  barangay?: string
+  cityMunicipality?: string
+  province?: string
+  fatherName?: string
+  motherName?: string
+  guardianName?: string
+  parentContact?: string
+  motherTongue?: string
+  religion?: string
+  is4ps?: boolean
+  isIp?: boolean
+  dateEnrolled?: string
+  previousSchool?: string
+  lastGradeCompleted?: string
 }
 
 export type RegisterStudentInput = StudentPayloadInput & {
@@ -91,34 +110,102 @@ export function toStudentRow(
     birthDate,
     gender,
     classId,
+    lrn: input.lrn?.trim() || undefined,
+    learnerStatus: input.learnerStatus as StudentRow['learnerStatus'],
+    houseNo: input.houseNo?.trim() || undefined,
+    street: input.street?.trim() || undefined,
+    barangay: input.barangay?.trim() || undefined,
+    cityMunicipality: input.cityMunicipality?.trim() || undefined,
+    province: input.province?.trim() || undefined,
+    fatherName: input.fatherName?.trim() || undefined,
+    motherName: input.motherName?.trim() || undefined,
+    guardianName: input.guardianName?.trim() || undefined,
+    parentContact: input.parentContact?.trim() || undefined,
+    motherTongue: input.motherTongue?.trim() || undefined,
+    religion: input.religion?.trim() || undefined,
+    is4ps: input.is4ps,
+    isIp: input.isIp,
+    dateEnrolled: input.dateEnrolled?.trim() || undefined,
+    previousSchool: input.previousSchool?.trim() || undefined,
+    lastGradeCompleted: input.lastGradeCompleted?.trim() || undefined,
     createdAt,
   }
 }
 
-export function listStudentsByClass(db: SqliteDatabase, classId: string): StudentRow[] {
+export function updateStudentProfile(
+  db: SqliteDatabase,
+  userId: string,
+  studentId: string,
+  input: Partial<StudentPayloadInput>,
+): StudentRow {
+  const existing = assertStudentOwned(db, studentId, userId)
+
+  const row = toStudentRow(
+    existing.classId,
+    {
+      firstName: input.firstName ?? existing.firstName,
+      middleName: input.middleName ?? existing.middleName,
+      lastName: input.lastName ?? existing.lastName,
+      birthDate: input.birthDate ?? existing.birthDate,
+      gender: input.gender ?? existing.gender,
+      lrn: input.lrn ?? existing.lrn,
+      learnerStatus: input.learnerStatus ?? existing.learnerStatus,
+      houseNo: input.houseNo ?? existing.houseNo,
+      street: input.street ?? existing.street,
+      barangay: input.barangay ?? existing.barangay,
+      cityMunicipality: input.cityMunicipality ?? existing.cityMunicipality,
+      province: input.province ?? existing.province,
+      fatherName: input.fatherName ?? existing.fatherName,
+      motherName: input.motherName ?? existing.motherName,
+      guardianName: input.guardianName ?? existing.guardianName,
+      parentContact: input.parentContact ?? existing.parentContact,
+      motherTongue: input.motherTongue ?? existing.motherTongue,
+      religion: input.religion ?? existing.religion,
+      is4ps: input.is4ps ?? existing.is4ps,
+      isIp: input.isIp ?? existing.isIp,
+      dateEnrolled: input.dateEnrolled ?? existing.dateEnrolled,
+      previousSchool: input.previousSchool ?? existing.previousSchool,
+      lastGradeCompleted: input.lastGradeCompleted ?? existing.lastGradeCompleted,
+    },
+    existing.id,
+    existing.createdAt,
+  )
+  studentDao.updateStudentProfile(db, row)
+  return row
+}
+
+export function listStudentsByClass(
+  db: SqliteDatabase,
+  userId: string,
+  classId: string,
+): StudentRow[] {
   const id = classId.trim()
   if (!id) throw new HttpError(400, 'classId is required')
-  if (!studentDao.classExists(db, id)) {
-    throw new HttpError(404, 'class not found')
-  }
+  assertClassOwned(db, id, userId)
   return studentDao.listStudentsByClass(db, id)
 }
 
 /** Case-insensitive match on first, middle, last, display name, and "first last". */
-export function searchStudentsByName(db: SqliteDatabase, q: string): StudentRow[] {
+export function searchStudentsByName(
+  db: SqliteDatabase,
+  userId: string,
+  q: string,
+): StudentRow[] {
   const term = q.trim().replace(/\s+/g, ' ')
   if (!term) throw new HttpError(400, 'q is required')
-  return studentDao.searchStudentsByName(db, term)
+  return studentDao.searchStudentsByName(db, userId, term)
 }
 
-export function registerStudent(db: SqliteDatabase, input: RegisterStudentInput): StudentRow {
+export function registerStudent(
+  db: SqliteDatabase,
+  userId: string,
+  input: RegisterStudentInput,
+): StudentRow {
   const classId = input.classId.trim()
   if (!classId) {
     throw new HttpError(400, 'classId is required')
   }
-  if (!studentDao.classExists(db, classId)) {
-    throw new HttpError(404, 'class not found')
-  }
+  assertClassOwned(db, classId, userId)
 
   const ts = Date.now()
   const row = toStudentRow(
@@ -134,9 +221,9 @@ export function registerStudent(db: SqliteDatabase, input: RegisterStudentInput)
     ts,
   )
   studentDao.insertStudent(db, row)
-  const classRow = classDao.getClassById(db, classId)
+  const classRow = classDao.getClassById(db, classId, userId)
   const classLabel = classRow?.name ?? 'class'
-  recordActivity(db, {
+  recordActivity(db, userId, {
     action: ACTIVITY_ACTION.STUDENT_REGISTERED,
     summary: `Added student ${formatStudentDisplayName(row)} to ${classLabel}`,
     metadata: { classId, studentId: row.id },
@@ -146,13 +233,12 @@ export function registerStudent(db: SqliteDatabase, input: RegisterStudentInput)
 
 export function registerStudentsBulk(
   db: SqliteDatabase,
+  userId: string,
   input: BulkRegisterInput,
 ): StudentRow[] {
   const classId = input.classId.trim()
   if (!classId) throw new HttpError(400, 'classId is required')
-  if (!studentDao.classExists(db, classId)) {
-    throw new HttpError(404, 'class not found')
-  }
+  assertClassOwned(db, classId, userId)
 
   const list = Array.isArray(input.students) ? input.students : []
   if (list.length === 0) {
@@ -169,94 +255,12 @@ export function registerStudentsBulk(
     }
   })
   run(list)
-  const classRow = classDao.getClassById(db, classId)
+  const classRow = classDao.getClassById(db, classId, userId)
   const classLabel = classRow?.name ?? 'class'
-  recordActivity(db, {
+  recordActivity(db, userId, {
     action: ACTIVITY_ACTION.STUDENTS_IMPORTED,
     summary: `Imported ${created.length} students into ${classLabel}`,
     metadata: { classId, count: created.length },
   })
   return created
-}
-
-function countLabel(count: number, singular: string, plural: string): string | null {
-  if (count <= 0) return null
-  return `${count} ${count === 1 ? singular : plural}`
-}
-
-function joinLabels(parts: string[]): string {
-  if (parts.length <= 1) return parts[0] ?? ''
-  if (parts.length === 2) return `${parts[0]} and ${parts[1]}`
-  return `${parts.slice(0, -1).join(', ')}, and ${parts[parts.length - 1]}`
-}
-
-export function updateStudent(
-  db: SqliteDatabase,
-  studentId: string,
-  input: RegisterStudentInput,
-): StudentRow {
-  const id = studentId.trim()
-  if (!id) throw new HttpError(400, 'studentId is required')
-  const existing = studentDao.getStudentById(db, id)
-  if (!existing) throw new HttpError(404, 'student not found')
-
-  const classId = input.classId.trim()
-  if (!classId) throw new HttpError(400, 'classId is required')
-  if (!studentDao.classExists(db, classId)) {
-    throw new HttpError(404, 'class not found')
-  }
-
-  const row = toStudentRow(
-    classId,
-    {
-      firstName: input.firstName,
-      middleName: input.middleName,
-      lastName: input.lastName,
-      birthDate: input.birthDate,
-      gender: input.gender,
-    },
-    existing.id,
-    existing.createdAt,
-  )
-  const changes = studentDao.updateStudent(db, row)
-  if (changes === 0) throw new HttpError(404, 'student not found')
-
-  const classRow = classDao.getClassById(db, classId)
-  const classLabel = classRow?.name ?? 'class'
-  recordActivity(db, {
-    action: ACTIVITY_ACTION.STUDENT_UPDATED,
-    summary: `Updated student ${formatStudentDisplayName(row)} in ${classLabel}`,
-    metadata: { classId, studentId: row.id },
-  })
-  return row
-}
-
-export function deleteStudent(db: SqliteDatabase, studentId: string): void {
-  const id = studentId.trim()
-  if (!id) throw new HttpError(400, 'studentId is required')
-  const existing = studentDao.getStudentById(db, id)
-  if (!existing) throw new HttpError(404, 'student not found')
-
-  const run = db.transaction(() => {
-    const usage = studentDao.getStudentDeleteUsage(db, id)
-    const parts = [
-      countLabel(usage.attendanceRecords, 'attendance record', 'attendance records'),
-      countLabel(usage.scoreEntries, 'score entry', 'score entries'),
-    ].filter((part): part is string => part !== null)
-    if (parts.length > 0) {
-      throw new HttpError(
-        409,
-        `cannot delete student: it still has ${joinLabels(parts)}`,
-      )
-    }
-    const changes = studentDao.deleteStudentById(db, id)
-    if (changes === 0) throw new HttpError(404, 'student not found')
-  })
-  run()
-
-  recordActivity(db, {
-    action: ACTIVITY_ACTION.STUDENT_DELETED,
-    summary: `Deleted student ${formatStudentDisplayName(existing)}`,
-    metadata: { classId: existing.classId, studentId: existing.id },
-  })
 }
