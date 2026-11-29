@@ -26,6 +26,8 @@ const db = {
     (...args: unknown[]) => fn(...args),
 } as unknown as SqliteDatabase
 
+const userId = 'teacher-1'
+
 describe('recordActivity', () => {
   beforeEach(() => {
     insertActivityLog.mockReset()
@@ -33,7 +35,7 @@ describe('recordActivity', () => {
 
   it('inserts an activity row', () => {
     const before = Date.now()
-    recordActivity(db, {
+    recordActivity(db, userId, {
       action: ACTIVITY_ACTION.STUDENT_REGISTERED,
       summary: 'Added student Ana Cruz',
       metadata: { studentId: 'student-1', count: 1 },
@@ -45,6 +47,7 @@ describe('recordActivity', () => {
       SqliteDatabase,
       {
         id: string
+        userId: string
         action: string
         summary: string
         metadata?: { studentId?: string; count?: number }
@@ -52,6 +55,7 @@ describe('recordActivity', () => {
       },
     ]
     expect(passedDb).toBe(db)
+    expect(row.userId).toBe(userId)
     expect(row.action).toBe(ACTIVITY_ACTION.STUDENT_REGISTERED)
     expect(row.summary).toBe('Added student Ana Cruz')
     expect(row.metadata).toEqual({ studentId: 'student-1', count: 1 })
@@ -70,7 +74,7 @@ describe('recordActivity', () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
     try {
       expect(() =>
-        recordActivity(db, {
+        recordActivity(db, userId, {
           action: ACTIVITY_ACTION.SCORES_SAVED,
           summary: 'Saved scores',
         }),
@@ -118,9 +122,9 @@ describe('listRecents', () => {
     { label: 'normal positive number', raw: 25, limit: 25 },
     { label: 'normal positive string', raw: '25', limit: 25 },
   ])('$label uses limit $limit', ({ raw, limit }) => {
-    expect(listRecents(db, raw)).toBe(rows)
+    expect(listRecents(db, userId, raw)).toBe(rows)
     expect(listRecentActivityLogs).toHaveBeenCalledTimes(1)
-    expect(listRecentActivityLogs).toHaveBeenCalledWith(db, limit)
+    expect(listRecentActivityLogs).toHaveBeenCalledWith(db, userId, limit)
   })
 })
 
