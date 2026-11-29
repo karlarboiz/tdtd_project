@@ -67,6 +67,7 @@ import {
 } from './schoolYear.service.js'
 
 const db = {} as SqliteDatabase
+const userId = 'teacher-1'
 
 function expectHttpError(
   run: () => unknown,
@@ -181,8 +182,8 @@ describe('schoolYear.service', () => {
       ]
       mocks.listSchoolYears.mockReturnValue(rows)
 
-      expect(listSchoolYears(db)).toBe(rows)
-      expect(mocks.listSchoolYears).toHaveBeenCalledWith(db)
+      expect(listSchoolYears(db, userId)).toBe(rows)
+      expect(mocks.listSchoolYears).toHaveBeenCalledWith(db, userId)
     })
   })
 
@@ -191,7 +192,7 @@ describe('schoolYear.service', () => {
       mocks.getActiveSchoolYear.mockReturnValue(undefined)
 
       expectHttpError(
-        () => getActiveSchoolYear(db),
+        () => getActiveSchoolYear(db, userId),
         404,
         'no active school year; create one and set it active',
       )
@@ -201,19 +202,19 @@ describe('schoolYear.service', () => {
       const row = schoolYear({ isActive: true })
       mocks.getActiveSchoolYear.mockReturnValue(row)
 
-      expect(getActiveSchoolYear(db)).toBe(row)
+      expect(getActiveSchoolYear(db, userId)).toBe(row)
     })
   })
 
   describe('createSchoolYear', () => {
     it('rejects a missing label', () => {
       expectHttpError(
-        () => createSchoolYear(db, {}),
+        () => createSchoolYear(db, userId, {}),
         400,
         'label is required',
       )
       expectHttpError(
-        () => createSchoolYear(db, { label: undefined }),
+        () => createSchoolYear(db, userId, { label: undefined }),
         400,
         'label is required',
       )
@@ -222,12 +223,12 @@ describe('schoolYear.service', () => {
 
     it('rejects a blank label', () => {
       expectHttpError(
-        () => createSchoolYear(db, { label: '' }),
+        () => createSchoolYear(db, userId, { label: '' }),
         400,
         'label is required',
       )
       expectHttpError(
-        () => createSchoolYear(db, { label: '   ' }),
+        () => createSchoolYear(db, userId, { label: '   ' }),
         400,
         'label is required',
       )
@@ -236,7 +237,7 @@ describe('schoolYear.service', () => {
 
     it('rejects a non-string label', () => {
       expectHttpError(
-        () => createSchoolYear(db, { label: 2025 }),
+        () => createSchoolYear(db, userId, { label: 2025 }),
         400,
         'label is required',
       )
@@ -244,12 +245,12 @@ describe('schoolYear.service', () => {
 
     it('rejects a label that is not YYYY-YYYY', () => {
       expectHttpError(
-        () => createSchoolYear(db, { label: '2025-26' }),
+        () => createSchoolYear(db, userId, { label: '2025-26' }),
         400,
         'label should match YYYY-YYYY (e.g. 2025-2026)',
       )
       expectHttpError(
-        () => createSchoolYear(db, { label: '  2025/2026  ' }),
+        () => createSchoolYear(db, userId, { label: '  2025/2026  ' }),
         400,
         'label should match YYYY-YYYY (e.g. 2025-2026)',
       )
@@ -267,7 +268,7 @@ describe('schoolYear.service', () => {
       ]
 
       for (const dates of cases) {
-        const result = createSchoolYear(db, {
+        const result = createSchoolYear(db, userId, {
           label: '2025-2026',
           startDate: dates.startDate,
           endDate: dates.endDate,
@@ -279,7 +280,7 @@ describe('schoolYear.service', () => {
 
     it('rejects a non-string startDate', () => {
       expectHttpError(
-        () => createSchoolYear(db, { label: '2025-2026', startDate: 12 }),
+        () => createSchoolYear(db, userId, { label: '2025-2026', startDate: 12 }),
         400,
         'startDate must be a string YYYY-MM-DD',
       )
@@ -289,7 +290,7 @@ describe('schoolYear.service', () => {
     it('rejects a non-string endDate', () => {
       expectHttpError(
         () =>
-          createSchoolYear(db, {
+          createSchoolYear(db, userId, {
             label: '2025-2026',
             startDate: '2025-06-01',
             endDate: false,
@@ -303,7 +304,7 @@ describe('schoolYear.service', () => {
     it('rejects a startDate that is not YYYY-MM-DD', () => {
       expectHttpError(
         () =>
-          createSchoolYear(db, {
+          createSchoolYear(db, userId, {
             label: '2025-2026',
             startDate: '06/01/2025',
           }),
@@ -315,7 +316,7 @@ describe('schoolYear.service', () => {
     it('rejects an endDate that is not YYYY-MM-DD', () => {
       expectHttpError(
         () =>
-          createSchoolYear(db, {
+          createSchoolYear(db, userId, {
             label: '2025-2026',
             startDate: null,
             endDate: '2026/03/31',
@@ -326,7 +327,7 @@ describe('schoolYear.service', () => {
     })
 
     it('stores valid startDate and endDate', () => {
-      const result = createSchoolYear(db, {
+      const result = createSchoolYear(db, userId, {
         label: '2025-2026',
         startDate: '2025-06-01',
         endDate: '2026-03-31',
@@ -348,7 +349,7 @@ describe('schoolYear.service', () => {
     it('returns the saved dao row and logs create when setActive is false', () => {
       savedRowFromInsert({ isActive: false })
 
-      const result = createSchoolYear(db, {
+      const result = createSchoolYear(db, userId, {
         label: '  2025-2026  ',
         setActive: false,
       })
@@ -367,7 +368,7 @@ describe('schoolYear.service', () => {
     it('activates and logs activation when setActive is true and the saved row is active', () => {
       savedRowFromInsert({ isActive: true, updatedAt: 99 })
 
-      const result = createSchoolYear(db, {
+      const result = createSchoolYear(db, userId, {
         label: '2025-2026',
         setActive: true,
       })
@@ -379,6 +380,7 @@ describe('schoolYear.service', () => {
       )
       expect(mocks.setActiveSchoolYear).toHaveBeenCalledWith(
         db,
+        userId,
         result.id,
         expect.any(Number),
       )
@@ -395,7 +397,7 @@ describe('schoolYear.service', () => {
     it("treats setActive 'true' as active when the saved row is active", () => {
       savedRowFromInsert({ isActive: true, updatedAt: 100 })
 
-      const result = createSchoolYear(db, {
+      const result = createSchoolYear(db, userId, {
         label: '2025-2026',
         setActive: 'true',
       })
@@ -403,6 +405,7 @@ describe('schoolYear.service', () => {
       expect(result.isActive).toBe(true)
       expect(mocks.setActiveSchoolYear).toHaveBeenCalledWith(
         db,
+        userId,
         result.id,
         expect.any(Number),
       )
@@ -413,13 +416,13 @@ describe('schoolYear.service', () => {
     })
 
     it('falls back to the inserted row when getSchoolYearById returns undefined', () => {
-      const result = createSchoolYear(db, {
+      const result = createSchoolYear(db, userId, {
         label: '2024-2025',
         setActive: false,
       })
       const inserted = mocks.insertSchoolYear.mock.calls[0]?.[1] as SchoolYearRow
 
-      expect(mocks.getSchoolYearById).toHaveBeenCalledWith(db, inserted.id)
+      expect(mocks.getSchoolYearById).toHaveBeenCalledWith(db, inserted.id, userId)
       expect(result).toBe(inserted)
       expect(result.isActive).toBe(false)
       expect(activityActions()).toEqual([ACTIVITY_ACTION.SCHOOL_YEAR_CREATED])
@@ -429,12 +432,12 @@ describe('schoolYear.service', () => {
   describe('activateSchoolYear', () => {
     it('rejects a blank id', () => {
       expectHttpError(
-        () => activateSchoolYear(db, '   '),
+        () => activateSchoolYear(db, userId, '   '),
         400,
         'schoolYearId is required',
       )
       expectHttpError(
-        () => activateSchoolYear(db, ''),
+        () => activateSchoolYear(db, userId, ''),
         400,
         'schoolYearId is required',
       )
@@ -445,7 +448,7 @@ describe('schoolYear.service', () => {
       mocks.getSchoolYearById.mockReturnValue(undefined)
 
       expectHttpError(
-        () => activateSchoolYear(db, 'sy-missing'),
+        () => activateSchoolYear(db, userId, 'sy-missing'),
         404,
         'school year not found',
       )
@@ -459,12 +462,13 @@ describe('schoolYear.service', () => {
         .mockReturnValueOnce(existing)
         .mockReturnValueOnce(updated)
 
-      const result = activateSchoolYear(db, '  sy-1  ')
+      const result = activateSchoolYear(db, userId, '  sy-1  ')
 
       expect(result).toBe(updated)
-      expect(mocks.getSchoolYearById).toHaveBeenNthCalledWith(1, db, 'sy-1')
+      expect(mocks.getSchoolYearById).toHaveBeenNthCalledWith(1, db, 'sy-1', userId)
       expect(mocks.setActiveSchoolYear).toHaveBeenCalledWith(
         db,
+        userId,
         'sy-1',
         expect.any(Number),
       )
@@ -484,11 +488,12 @@ describe('schoolYear.service', () => {
         .mockReturnValueOnce(existing)
         .mockReturnValueOnce(undefined)
 
-      const result = activateSchoolYear(db, 'sy-9')
+      const result = activateSchoolYear(db, userId, 'sy-9')
 
       expect(result).toBe(existing)
       expect(mocks.setActiveSchoolYear).toHaveBeenCalledWith(
         db,
+        userId,
         'sy-9',
         expect.any(Number),
       )
@@ -506,12 +511,12 @@ describe('schoolYear.service', () => {
   describe('getSchoolYearOrThrow', () => {
     it('rejects a blank id', () => {
       expectHttpError(
-        () => getSchoolYearOrThrow(db, '   '),
+        () => getSchoolYearOrThrow(db, userId, '   '),
         400,
         'schoolYearId is required',
       )
       expectHttpError(
-        () => getSchoolYearOrThrow(db, ''),
+        () => getSchoolYearOrThrow(db, userId, ''),
         400,
         'schoolYearId is required',
       )
@@ -522,7 +527,7 @@ describe('schoolYear.service', () => {
       mocks.getSchoolYearById.mockReturnValue(undefined)
 
       expectHttpError(
-        () => getSchoolYearOrThrow(db, 'sy-missing'),
+        () => getSchoolYearOrThrow(db, userId, 'sy-missing'),
         404,
         'school year not found',
       )
@@ -532,8 +537,8 @@ describe('schoolYear.service', () => {
       const row = schoolYear()
       mocks.getSchoolYearById.mockReturnValue(row)
 
-      expect(getSchoolYearOrThrow(db, '  sy-1  ')).toBe(row)
-      expect(mocks.getSchoolYearById).toHaveBeenCalledWith(db, 'sy-1')
+      expect(getSchoolYearOrThrow(db, userId, '  sy-1  ')).toBe(row)
+      expect(mocks.getSchoolYearById).toHaveBeenCalledWith(db, 'sy-1', userId)
     })
   })
 
@@ -551,8 +556,8 @@ describe('schoolYear.service', () => {
       ]
       mocks.listSchoolYearSubjects.mockReturnValue(rows)
 
-      expect(listRegisteredSubjects(db, 'sy-1')).toBe(rows)
-      expect(mocks.listSchoolYearSubjects).toHaveBeenCalledWith(db, 'sy-1')
+      expect(listRegisteredSubjects(db, userId, 'sy-1')).toBe(rows)
+      expect(mocks.listSchoolYearSubjects).toHaveBeenCalledWith(db, userId, 'sy-1')
     })
   })
 
@@ -562,7 +567,7 @@ describe('schoolYear.service', () => {
 
       expectHttpError(
         () =>
-          registerSubjectForSchoolYear(db, 'sy-1', {
+          registerSubjectForSchoolYear(db, userId, 'sy-1', {
             subjectId: 'sub-1',
           }),
         400,
@@ -575,7 +580,7 @@ describe('schoolYear.service', () => {
 
       expectHttpError(
         () =>
-          registerSubjectForSchoolYear(db, 'sy-1', {
+          registerSubjectForSchoolYear(db, userId, 'sy-1', {
             subjectId: 'sub-1',
             gradeLevel: 7,
           }),
@@ -589,7 +594,7 @@ describe('schoolYear.service', () => {
 
       expectHttpError(
         () =>
-          registerSubjectForSchoolYear(db, 'sy-1', {
+          registerSubjectForSchoolYear(db, userId, 'sy-1', {
             subjectId: 'sub-1',
             gradeLevel: '   ',
           }),
@@ -604,14 +609,14 @@ describe('schoolYear.service', () => {
 
       expectHttpError(
         () =>
-          registerSubjectForSchoolYear(db, 'sy-1', {
+          registerSubjectForSchoolYear(db, userId, 'sy-1', {
             subjectId: 'missing-subject',
             gradeLevel: 'Grade 7',
           }),
         404,
         'subject not found',
       )
-      expect(mocks.subjectExists).toHaveBeenCalledWith(db, 'missing-subject')
+      expect(mocks.subjectExists).toHaveBeenCalledWith(db, 'missing-subject', userId)
       expect(mocks.schoolYearSubjectExists).not.toHaveBeenCalled()
       expect(mocks.resolveSubjectIdForRegistration).not.toHaveBeenCalled()
     })
@@ -623,14 +628,14 @@ describe('schoolYear.service', () => {
 
       expectHttpError(
         () =>
-          registerSubjectForSchoolYear(db, 'sy-1', {
+          registerSubjectForSchoolYear(db, userId, 'sy-1', {
             subjectId: '  sub-1  ',
             gradeLevel: '  Grade 7  ',
           }),
         409,
         'this subject and grade level are already registered for this school year',
       )
-      expect(mocks.subjectExists).toHaveBeenCalledWith(db, 'sub-1')
+      expect(mocks.subjectExists).toHaveBeenCalledWith(db, 'sub-1', userId)
       expect(mocks.schoolYearSubjectExists).toHaveBeenCalledWith(
         db,
         'sy-1',
@@ -650,7 +655,7 @@ describe('schoolYear.service', () => {
 
       expectHttpError(
         () =>
-          registerSubjectForSchoolYear(db, 'sy-1', {
+          registerSubjectForSchoolYear(db, userId, 'sy-1', {
             subjectId: 'sub-1',
             gradeLevel: 'Grade 7',
           }),
@@ -667,7 +672,7 @@ describe('schoolYear.service', () => {
       mocks.schoolYearSubjectExists.mockReturnValue(false)
       mockListIncludingInsert('Science')
 
-      const result = registerSubjectForSchoolYear(db, 'sy-1', {
+      const result = registerSubjectForSchoolYear(db, userId, 'sy-1', {
         subjectId: 'sub-1',
         gradeLevel: 'Grade 8',
       })
@@ -704,13 +709,13 @@ describe('schoolYear.service', () => {
       mocks.schoolYearSubjectExists.mockReturnValue(false)
       mockListIncludingInsert('Mathematics')
 
-      const result = registerSubjectForSchoolYear(db, 'sy-1', {
+      const result = registerSubjectForSchoolYear(db, userId, 'sy-1', {
         name: 'Mathematics',
         shortCode: '  MATH  ',
         gradeLevel: '  Grade 7  ',
       })
 
-      expect(mocks.resolveSubjectIdForRegistration).toHaveBeenCalledWith(db, {
+      expect(mocks.resolveSubjectIdForRegistration).toHaveBeenCalledWith(db, userId, {
         name: 'Mathematics',
         shortCode: 'MATH',
       })
@@ -738,14 +743,14 @@ describe('schoolYear.service', () => {
 
       expectHttpError(
         () =>
-          registerSubjectForSchoolYear(db, 'sy-1', {
+          registerSubjectForSchoolYear(db, userId, 'sy-1', {
             gradeLevel: 'Grade 7',
             name: 5,
           }),
         400,
         'name is required',
       )
-      expect(mocks.resolveSubjectIdForRegistration).toHaveBeenCalledWith(db, {
+      expect(mocks.resolveSubjectIdForRegistration).toHaveBeenCalledWith(db, userId, {
         name: '',
         shortCode: undefined,
       })
@@ -757,12 +762,12 @@ describe('schoolYear.service', () => {
       givenYear()
 
       expectHttpError(
-        () => unregisterSubjectFromSchoolYear(db, 'sy-1', '   '),
+        () => unregisterSubjectFromSchoolYear(db, userId, 'sy-1', '   '),
         400,
         'registrationId is required',
       )
       expectHttpError(
-        () => unregisterSubjectFromSchoolYear(db, 'sy-1', ''),
+        () => unregisterSubjectFromSchoolYear(db, userId, 'sy-1', ''),
         400,
         'registrationId is required',
       )
@@ -774,7 +779,7 @@ describe('schoolYear.service', () => {
       mocks.getSchoolYearSubjectById.mockReturnValue(undefined)
 
       expectHttpError(
-        () => unregisterSubjectFromSchoolYear(db, 'sy-1', 'reg-missing'),
+        () => unregisterSubjectFromSchoolYear(db, userId, 'sy-1', 'reg-missing'),
         404,
         'subject registration not found for this school year',
       )
@@ -792,7 +797,7 @@ describe('schoolYear.service', () => {
       ])
 
       expectHttpError(
-        () => unregisterSubjectFromSchoolYear(db, 'sy-1', 'reg-1'),
+        () => unregisterSubjectFromSchoolYear(db, userId, 'sy-1', 'reg-1'),
         404,
         'subject registration not found for this school year',
       )
@@ -809,11 +814,11 @@ describe('schoolYear.service', () => {
       mocks.subjectUsedInClassOrScores.mockReturnValue(true)
 
       expectHttpError(
-        () => unregisterSubjectFromSchoolYear(db, 'sy-1', 'reg-1'),
+        () => unregisterSubjectFromSchoolYear(db, userId, 'sy-1', 'reg-1'),
         409,
         'cannot unregister: subject is assigned to a class or used in score events',
       )
-      expect(mocks.subjectUsedInClassOrScores).toHaveBeenCalledWith(db, 'sub-1')
+      expect(mocks.subjectUsedInClassOrScores).toHaveBeenCalledWith(db, userId, 'sub-1')
       expect(mocks.deleteSchoolYearSubjectById).not.toHaveBeenCalled()
     })
 
@@ -828,7 +833,7 @@ describe('schoolYear.service', () => {
       mocks.deleteSchoolYearSubjectById.mockReturnValue({ changes: 0 })
 
       expectHttpError(
-        () => unregisterSubjectFromSchoolYear(db, 'sy-1', 'reg-1'),
+        () => unregisterSubjectFromSchoolYear(db, userId, 'sy-1', 'reg-1'),
         404,
         'subject registration not found for this school year',
       )
@@ -858,7 +863,7 @@ describe('schoolYear.service', () => {
       mocks.deleteSchoolYearSubjectById.mockReturnValue({ changes: 1 })
 
       expect(
-        unregisterSubjectFromSchoolYear(db, 'sy-1', '  reg-1  '),
+        unregisterSubjectFromSchoolYear(db, userId, 'sy-1', '  reg-1  '),
       ).toBeUndefined()
       expect(mocks.getSchoolYearSubjectById).toHaveBeenCalledWith(
         db,
@@ -886,7 +891,7 @@ describe('schoolYear.service', () => {
       mocks.getActiveSchoolYear.mockReturnValue(undefined)
 
       expectHttpError(
-        () => assertSubjectRegisteredForActiveYear(db, 'sub-1'),
+        () => assertSubjectRegisteredForActiveYear(db, userId, 'sub-1'),
         400,
         'no active school year; create one and register subjects first',
       )
@@ -898,7 +903,7 @@ describe('schoolYear.service', () => {
       mocks.isSubjectRegisteredForActiveYear.mockReturnValue(false)
 
       expectHttpError(
-        () => assertSubjectRegisteredForActiveYear(db, 'sub-1'),
+        () => assertSubjectRegisteredForActiveYear(db, userId, 'sub-1'),
         400,
         'subject must be registered for the active school year before assigning to a class',
       )
@@ -908,9 +913,10 @@ describe('schoolYear.service', () => {
       mocks.getActiveSchoolYear.mockReturnValue(schoolYear({ isActive: true }))
       mocks.isSubjectRegisteredForActiveYear.mockReturnValue(true)
 
-      expect(assertSubjectRegisteredForActiveYear(db, 'sub-1')).toBeUndefined()
+      expect(assertSubjectRegisteredForActiveYear(db, userId, 'sub-1')).toBeUndefined()
       expect(mocks.isSubjectRegisteredForActiveYear).toHaveBeenCalledWith(
         db,
+        userId,
         'sub-1',
       )
     })
