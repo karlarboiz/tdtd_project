@@ -21,7 +21,9 @@
   "scripts": {
     "build": "tsc",
     "check": "tsc --noEmit",
-    "start": "node dist/server.js"
+    "start": "node dist/server.js",
+    "test": "vitest run --coverage",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "better-sqlite3": "^11.9.1",
@@ -33,6 +35,8 @@
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.1",
     "@types/node": "^22.15.3",
-    "typescript": "^5.8.3"
+    "@vitest/coverage-v8": "^3.2.7",
+    "typescript": "^5.8.3",
+    "vitest": "^3.2.7"
   }
 }
