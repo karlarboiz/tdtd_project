@@ -91,7 +91,7 @@ function toReportStudents(rows: StudentRow[]): ReportStudent[] {
   }))
 }
 
-export function Reports() {
+export function ExcelReport() {
   const [classes, setClasses] = useState<ClassRow[]>([])
   const [classesStatus, setClassesStatus] = useState<'loading' | 'ready' | 'error'>(
     'loading',
@@ -343,7 +343,7 @@ export function Reports() {
   return (
     <div className="w-full">
       <header className="mb-6 lg:mb-8">
-        <h1 className="text-xl font-semibold text-slate-900">Reports</h1>
+        <h1 className="text-xl font-semibold text-slate-900">Excel report</h1>
         <p className={`mt-1 max-w-2xl ${bodyMutedClass}`}>
           Upload the school Excel report, then drag student details onto its
           rows and columns. The class roster stays in the app.
