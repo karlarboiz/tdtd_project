@@ -20,7 +20,7 @@ Canonical **table definitions** stay in [`.cursor/schemas/`](../schemas/). These
 | [Loading-Skeleton-Function-Doc.md](./Loading-Skeleton-Function-Doc.md) | Unified skeleton loading while fetching backend data (MOT-002) |
 | [Home-Page-Doc.md](./Home-Page-Doc.md) | Today dashboard (`/`) — due items, attendance CTA, missed work, Student Lab |
 | [Student-Lab-Function-Doc.md](./Student-Lab-Function-Doc.md) | Per-student profile, attendance, and recent scores (view-only) |
-| [Reports-Function-Doc.md](./Reports-Function-Doc.md) | Excel report filler: upload a workbook, map a class roster, download a copy |
+| [Reports-Function-Doc.md](./Reports-Function-Doc.md) | Excel report filler (`/excel-report`): upload a workbook, map a class roster, download a copy |
 | [Mobile-App-Version-Plan.md](./Mobile-App-Version-Plan.md) | Native app roadmap; offline-on-mobile-only checklist |
 | [TDTD-Batch-Function.md](./TDTD-Batch-Function.md) | Scheduled batch jobs (`tdtd-batch`), attendance reminders, deployment |
 | [Report-Generation-Function-Doc.md](./Report-Generation-Function-Doc.md) | Server-side PDF reports (`tdtd-batch`); v1 attendance session roster |
