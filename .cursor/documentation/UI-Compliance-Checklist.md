@@ -15,6 +15,7 @@ Tracks alignment with [UI-Rules.md](../rules/UI-Rules.md) and [Standard-Rules.md
 - [x] All routed pages wrap root content in `PageContainer` (no ad-hoc root `max-w-*` wrappers)
 - [x] Mobile nav drawer links left-aligned (`justify-start` on full-width `NavLink`s in `AppShell`; not centered)
 - [x] Heavier pages use `lg:` multi-column grids (attendance, classes, subjects, scores)
+- [x] Excel report (`/excel-report`) uses the shared shell, shared label and error classes, and an `lg` two-column layout
 - [x] Home is a today dashboard (greeting, due items, attendance CTA, missed-work summary, Student Lab shortcut) in `PageContainer` `standard` — see [Home-Page-Doc.md](../documentation/Home-Page-Doc.md)
 
 ## Buttons

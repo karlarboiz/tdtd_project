@@ -6,6 +6,27 @@ Not tied to a single SQLite schema; see [UI-Rules.md](../rules/UI-Rules.md) for 
 
 ---
 
+## Entry APP-002 — Excel report in the main nav
+
+**Date:** 2026-12-06
+
+**Summary:** Excel report link added beside DepEd Reports.
+
+**Reason:** The Excel report filler needs the same hamburger entry as the other primary pages, without replacing the DepEd forms page.
+
+**What changed:**
+- **`AppShell`:** **Excel report** (`/excel-report`) sits in `#main-nav` after **DepEd Reports**. Menu open, close, route-change, and **Escape** behavior is unchanged.
+- **`App.tsx`:** `/excel-report` is a route inside the shared shell. `/reports` still opens DepEd forms.
+
+**Files involved:**
+- `tdtd-frontend/src/layouts/AppShell.tsx`
+- `tdtd-frontend/src/App.tsx`
+
+**Schemas involved:**
+- None
+
+---
+
 ## Entry APP-001 — Logo branding and hamburger navigation
 
 **Date:** 2026-05-26
