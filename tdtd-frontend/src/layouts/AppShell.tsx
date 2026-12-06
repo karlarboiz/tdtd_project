@@ -120,6 +120,9 @@ export function AppShell() {
             <NavLink to="/scores" className={navLinkClass}>
               Scores
             </NavLink>
+            <NavLink to="/reports" className={navLinkClass}>
+              Reports
+            </NavLink>
             <NavLink to="/student-lab" className={navLinkClass}>
               Student Lab
             </NavLink>
