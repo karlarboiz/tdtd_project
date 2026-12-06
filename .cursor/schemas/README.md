@@ -23,6 +23,7 @@ Do not change schema structure unless explicitly instructed.
 | [quiz.md](./quiz.md) | `score_events`, `score_entries` |
 | [recents.md](./recents.md) | `activity_logs` |
 | [student-lab.md](./student-lab.md) | Student Lab read model and API (no new tables) |
+| [reports.md](./reports.md) | no tables (client-side report fill) |
 
 ## Naming convention
 
