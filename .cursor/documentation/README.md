@@ -16,11 +16,12 @@ Canonical **table definitions** stay in [`.cursor/schemas/`](../schemas/). These
 | [Recents-Function-Doc.md](./Recents-Function-Doc.md) | Teacher activity log (Recents page) |
 | [App-Shell-Function-Doc.md](./App-Shell-Function-Doc.md) | Shared layout, logo, hamburger navigation |
 | [Student-Lab-Function-Doc.md](./Student-Lab-Function-Doc.md) | Per-student profile, attendance, and recent scores (view-only) |
+| [Reports-Function-Doc.md](./Reports-Function-Doc.md) | Excel report filler: upload a workbook, map a class roster, download a copy |
 | [Mobile-App-Version-Plan.md](./Mobile-App-Version-Plan.md) | Native app roadmap; offline-on-mobile-only checklist |
 
 ## Entry format
 
-Each change is one **entry** (newest at the top). Use ids like `ATT-001`, `QUIZ-001`, `SUB-001`.
+Each change is one **entry** (newest at the top). Use ids like `ATT-001`, `QUIZ-001`, `SUB-001`, `RPT-001`.
 
 Required fields: **Date**, **Summary**, **Reason**, **What changed**, **Files involved**, **Schemas involved**.
 

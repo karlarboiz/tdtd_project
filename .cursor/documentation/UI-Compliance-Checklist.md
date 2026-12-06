@@ -12,6 +12,7 @@ Tracks alignment with [UI-Rules.md](../rules/UI-Rules.md) and [Standard-Rules.md
 
 - [x] `AppShell`: top bar (brand, Recents, hamburger), `max-w-7xl` main region
 - [x] Heavier pages use `lg:` multi-column grids (attendance, classes, subjects, scores)
+- [x] Reports (`/reports`) uses the shared shell, shared button/label/error classes, and an `lg` two-column layout
 - [x] Home shows `AppBrand` hero and uses shell-appropriate width
 
 ## Buttons
