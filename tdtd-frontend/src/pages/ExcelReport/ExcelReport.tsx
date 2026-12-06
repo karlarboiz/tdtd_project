@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { PageContainer } from '../../layouts/PageContainer'
 import { listClasses } from '../../api/classesApi'
 import { listStudentsByClass } from '../../api/studentsApi'
 import { getActiveSchoolYear } from '../../api/schoolYearApi'
@@ -341,7 +342,7 @@ export function ExcelReport() {
   }
 
   return (
-    <div className="w-full">
+    <PageContainer variant="wide">
       <header className="mb-6 lg:mb-8">
         <h1 className="text-xl font-semibold text-slate-900">Excel report</h1>
         <p className={`mt-1 max-w-2xl ${bodyMutedClass}`}>
@@ -474,6 +475,6 @@ export function ExcelReport() {
           />
         </div>
       </div>
-    </div>
+    </PageContainer>
   )
 }
