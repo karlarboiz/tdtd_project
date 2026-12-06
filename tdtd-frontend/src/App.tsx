@@ -20,6 +20,7 @@ import { StudentLab } from './pages/StudentLab/StudentLab'
 import { StudentLabPicker } from './pages/StudentLabPicker/StudentLabPicker'
 import { DueListPage } from './pages/DueList/DueListPage'
 import { ComponentWeights } from './pages/ComponentWeights/ComponentWeights'
+import { ExcelReport } from './pages/ExcelReport/ExcelReport'
 import { Reports } from './pages/Reports/Reports'
 
 export default function App() {
@@ -62,6 +63,7 @@ export default function App() {
             <Route path="/recents" element={<Recents />} />
             <Route path="/student-lab" element={<StudentLabPicker />} />
             <Route path="/reports" element={<Reports />} />
+            <Route path="/excel-report" element={<ExcelReport />} />
             <Route path="/deped/component-weights" element={<ComponentWeights />} />
             <Route path="/student-lab/:studentId" element={<StudentLab />} />
           </Route>
