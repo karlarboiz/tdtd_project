@@ -248,9 +248,6 @@ export function AppShell() {
             <NavLink to="/excel-report" className={navLinkClass}>
               Excel report
             </NavLink>
-            <NavLink to="/excel-report" className={navLinkClass}>
-              Excel report
-            </NavLink>
             <NavLink to="/deped/component-weights" className={navLinkClass}>
               Component Weights
             </NavLink>
